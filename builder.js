@@ -66,3 +66,19 @@ $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.write
 $('download').addEventListener('click',()=>{const k=$('fileSelect').value,n=k==='server'?'SurvivalServer.server.lua':k==='client'?'MobileController.client.lua':'INSTALACAO.md',b=new Blob([$('output').textContent],{type:'text/plain'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click();URL.revokeObjectURL(a.href)})
 $('reset').addEventListener('click',()=>{ $('gameName').value='Ilha Selvagem';$('genre').value='survival';$('platform').selectedIndex=0;$('map').selectedIndex=0;$('style').selectedIndex=0;$('details').value='Coletar madeira e pedra, criar ferramentas, construir fundação, parede e porta. Interface touch para celular.';generate()})
 generate();
+
+const aiEndpoint=$('aiEndpoint'), aiPrompt=$('aiPrompt'), aiOutput=$('aiOutput');
+if(aiEndpoint){aiEndpoint.value=localStorage.getItem('robloxAiEndpoint')||'';aiEndpoint.addEventListener('change',()=>localStorage.setItem('robloxAiEndpoint',aiEndpoint.value.trim()));}
+$('askAI')?.addEventListener('click',async()=>{
+ const endpoint=aiEndpoint?.value.trim(), prompt=aiPrompt?.value.trim(), button=$('askAI');
+ if(!endpoint){aiOutput.textContent='Configure primeiro a URL pública do Cloudflare Worker. O backend está preparado no repositório, mas ainda precisa ser publicado.';return;}
+ if(!prompt||prompt.length<8){aiOutput.textContent='Descreva o jogo com pelo menos 8 caracteres.';return;}
+ button.disabled=true;button.textContent='A IA está trabalhando...';aiOutput.textContent='Enviando a descrição para o backend seguro...';
+ try{
+  const response=await fetch(endpoint.replace(/\\/$/,'')+'/api/ai/plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt})});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||'Falha na API');
+  aiOutput.textContent=data.result||'A IA não retornou texto.';
+ }catch(error){aiOutput.textContent='Não foi possível usar a IA: '+error.message+'\\nConfira se o Worker foi publicado e se OPENAI_API_KEY foi configurada como secret.';}
+ finally{button.disabled=false;button.textContent='Pedir à IA';}
+});
