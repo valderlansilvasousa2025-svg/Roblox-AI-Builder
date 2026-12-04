@@ -40,8 +40,10 @@ jobs:
               core.info('Downloaded ' + file + ' through GitHub API');
             }
             fs.writeFileSync(path.join(process.env.GITHUB_WORKSPACE, '.nojekyll'), '');
-      - name: Configure Pages
+      - name: Enable and configure Pages
         uses: actions/configure-pages@v5
+        with:
+          enablement: true
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
         with:
